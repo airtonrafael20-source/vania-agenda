@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vânia Alves Estética • Agenda</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Para igualar ao site, troque só estas cores */
+:root{--bg:#faf5f0;--card:#fff;--p:#b07a5b;--dk:#3b2a24;--ln:#eadccf;--ok:#4f8a5b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--dk);font:14px Montserrat,sans-serif}
+h1,h2{font-family:'Cormorant Garamond',serif;font-weight:600;margin:0}
+header{background:var(--dk);color:#fff;padding:14px 18px}header h1{font-size:26px}header small{color:#e6cdb9}
+nav{display:flex;gap:6px;padding:10px 14px;overflow:auto;background:#fff;border-bottom:1px solid var(--ln)}
+nav button{border:0;background:none;padding:9px 14px;border-radius:20px;font:500 13px Montserrat;color:var(--dk);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--p);color:#fff}
+main{max-width:1100px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:14px}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--ln);border-radius:8px;font:inherit;background:#fff}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{font-size:12px;font-weight:600;display:block;margin-bottom:3px}
+.b{background:var(--p);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:600 13px Montserrat;cursor:pointer}
+.b.s{background:#fff;color:var(--p);border:1px solid var(--p)}.b.x{background:#fff;color:#b33;border:1px solid #e3b5b5;padding:5px 9px}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{border-bottom:1px solid var(--ln);padding:5px;text-align:left;vertical-align:middle}th{font-size:12px;color:var(--p)}
+.chk{display:flex;flex-wrap:wrap;gap:6px}.chk label{font-weight:400;background:var(--bg);padding:5px 9px;border-radius:14px;margin:0}
+.chk input{width:auto}pre{white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:8px}
+.tag{padding:2px 8px;border-radius:10px;background:var(--bg);font-size:12px}
+#login{max-width:320px;margin:80px auto}#msg{color:#b33}
+</style>
+</head>
+<body>
+<header><h1>Vânia Alves Estética</h1><small>Agenda e controle de preços • área restrita</small></header>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FONE='5521968705394';
+let S,tab='agenda',pass=localStorage.getItem('p')||'',timer;
+
+function seed(){
+  const R=[['sul','Zona Sul','Copacabana, Ipanema, Leblon, Botafogo, Flamengo'],['oeste','Zona Oeste','Barra, Recreio, Realengo, Jacarepaguá, Campo Grande'],['norte','Zona Norte','Tijuca, Méier, Madureira, Penha']];
+  // [categoria, nome, preço do site, Zona Sul, Zona Oeste, Zona Norte]
+  const P=[
+  ['Facial','Limpeza de Pele Profunda','R$ 130,00','R$ 180 a R$ 260','R$ 130 a R$ 220','R$ 110 a R$ 180'],
+  ['Facial','Peeling Químico / Diamante','R$ 200,00','R$ 250 a R$ 400','R$ 180 a R$ 320','R$ 140 a R$ 250'],
+  ['Facial','Microagulhamento Facial','R$ 300,00','R$ 450 a R$ 700','R$ 350 a R$ 550','R$ 280 a R$ 450'],
+  ['Facial','Radiofrequência Facial','A partir de R$ 150,00','R$ 800 a R$ 1.200 (combo 4-5 sessões)','R$ 600 a R$ 900 (combo 4-5 sessões)','R$ 500 a R$ 750 (combo 4-5 sessões)'],
+  ['Facial','Toxina Botulínica (Botox) - por região','','R$ 1.200 a R$ 2.500','R$ 990 a R$ 1.800','R$ 850 a R$ 1.500'],
+  ['Corporal','Drenagem Linfática','R$ 150,00','R$ 150 a R$ 220','R$ 110 a R$ 180','R$ 90 a R$ 140'],
+  ['Corporal','Pacote Drenagem (10 sessões)','','R$ 1.200 a R$ 1.800','R$ 900 a R$ 1.400','R$ 700 a R$ 1.100'],
+  ['Corporal','Criolipólise (por região/aplicador)','','R$ 400 a R$ 700','R$ 300 a R$ 550','R$ 250 a R$ 400'],
+  ['Corporal','Carboxiterapia / Hidrolipo (10 sessões)','','R$ 1.100 a R$ 1.600','R$ 850 a R$ 1.300','R$ 700 a R$ 1.000'],
+  ['Corporal','Depilação a Laser (axila/virilha)','','R$ 150 a R$ 300','R$ 90 a R$ 220','R$ 70 a R$ 180'],
+  ['Facial','Limpeza de Pele Coreana','R$ 140,00'],['Facial','Revitalização Facial','R$ 80,00'],['Facial','Hidratação Labial (Hydragloss)','R$ 80,00'],
+  ['Facial','Remoção de Verrugas e Sinais','A partir de R$ 80,00'],['Facial','Limpeza de Pele Facial Masculina','R$ 130,00'],
+  ['Facial','Limpeza de Pele com Máscara PDRN','R$ 160,00'],['Facial','Tratamento para Melasma','A partir de R$ 200,00'],
+  ['Facial','Clareamento de Manchas','R$ 150,00'],['Facial','Dermaplaning','R$ 110,00'],
+  ['Corporal','Massagem Modeladora + Manta Térmica','R$ 200,00'],['Corporal','Massagem Relaxante','R$ 100,00'],
+  ['Corporal','Miofascial com Ventosaterapia','R$ 150,00'],['Corporal','Tratamento para Flacidez','A partir de R$ 180,00'],
+  ['Corporal','Massagem Masculina','R$ 150,00'],['Corporal','Clareamento de Virilha e Axilas','R$ 130,00'],
+  ['Corporal','Tratamento para Estrias','A partir de R$ 200,00'],['Corporal','Detox Corporal','A partir de R$ 120,00'],
+  ['Corporal','Epilação (axilas, braços, pernas e rosto)','A partir de R$ 29,00'],
+  ['Pacote','Pacote Relaxante (5 sessões)','R$ 400,00'],['Pacote','Pacote Relaxante (10 sessões)','R$ 700,00'],
+  ['Pacote','Pacote Drenagem Linfática (5 sessões)','R$ 500,00'],['Pacote','Pacote Miofascial com Ventosaterapia (5 sessões)','R$ 650,00']];
+  return{regioes:R.map(r=>({id:r[0],nome:r[1],bairros:r[2]})),
+    procs:P.map(p=>({id:uid(),cat:p[0],nome:p[1],site:p[2]||'',precos:{sul:p[3]||'',oeste:p[4]||'',norte:p[5]||''}})),agenda:[]};
+}
+
+async function api(method,body){
+  const r=await fetch('/api/data',{method,headers:{'x-pass':pass,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  if(r.status===401)throw 401;if(!r.ok)throw (await r.json()).error;return r.json();
+}
+const LOCAL=location.protocol==='file:';
+function save(){clearTimeout(timer);timer=setTimeout(()=>{if(LOCAL)return localStorage.setItem('vania-local',JSON.stringify(S));api('PUT',S).catch(e=>alert('Erro ao salvar: '+e))},500)}
+async function load(){
+  if(LOCAL){S=JSON.parse(localStorage.getItem('vania-local')||'null')||seed();return render()}
+  try{const d=(await api('GET')).data;S=d||seed();if(!d)save();render()}
+  catch(e){login(e===401&&pass?'Senha incorreta':e===401?'':String(e))}
+}
+function login(m=''){
+  $('#app').innerHTML=`<div id="login" class="card"><h2>Entrar</h2><p>Digite a senha da agenda</p>
+  <input id="pw" type="password"><p id="msg">${esc(m)}</p><button class="b" onclick="pass=$('#pw').value;localStorage.setItem('p',pass);load()">Entrar</button></div>`;
+}
+const regDe=b=>{b=(b||'').trim().toLowerCase();return S.regioes.find(r=>r.bairros.toLowerCase().split(',').some(x=>x.trim()===b))};
+const bairros=()=>S.regioes.flatMap(r=>r.bairros.split(',').map(b=>b.trim()).filter(Boolean).map(b=>[b,r.nome])).sort();
+const preco=(p,rid)=>(rid&&p.precos[rid])||p.site||'—';
+
+function render(){
+  const T={agenda:'Agenda',precos:'Preços por região',enviar:'Enviar tabela'};
+  $('#app').innerHTML=`<nav>${Object.entries(T).map(([k,v])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}
+  <button onclick="localStorage.removeItem('p');location.reload()">Sair</button></nav>${LOCAL?'<div style="background:#fff3cd;padding:8px 16px;font-size:12px">Modo local: os dados ficam só neste computador/navegador. Para a assistente ver o mesmo, use o link da Vercel.</div>':''}<main>${{agenda,precos,enviar}[tab]()}</main>`;
+}
+
+function agenda(){
+  const lista=[...S.agenda].sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+  return`<div class="card"><h2>Novo agendamento</h2><div class="g" style="margin-top:10px">
+  <div><label>Cliente</label><input id="n"></div><div><label>WhatsApp (com DDD)</label><input id="t" placeholder="21999999999"></div>
+  <div><label>Bairro</label><input id="b" list="bl"><datalist id="bl">${bairros().map(b=>`<option value="${esc(b[0])}">${esc(b[1])}</option>`)}</datalist></div>
+  <div><label>Data</label><input id="d" type="date"></div><div><label>Horário</label><input id="h" type="time" value="08:30"></div></div>
+  <label style="margin-top:10px">Serviços</label><div class="chk">${S.procs.map(p=>`<label><input type="checkbox" value="${p.id}"> ${esc(p.nome)}</label>`).join('')}</div>
+  <label style="margin-top:10px">Observações</label><input id="o"><br><br><button class="b" onclick="addAg()">Agendar</button></div>
+  <div class="card"><h2>Agendamentos</h2><div class="w"><table><tr><th>Data</th><th>Cliente</th><th>Bairro / Região</th><th>Serviços e valores</th><th>Status</th><th></th></tr>
+  ${lista.map(a=>{const r=regDe(a.bairro);const ps=a.servicos.map(i=>S.procs.find(p=>p.id==i)).filter(Boolean);
+  return`<tr><td>${a.data.split('-').reverse().join('/')}<br>${esc(a.hora)}</td><td>${esc(a.nome)}<br><a href="https://wa.me/55${esc(a.tel.replace(/\D/g,''))}" target="_blank">WhatsApp</a></td>
+  <td>${esc(a.bairro)}<br><span class="tag">${r?esc(r.nome):'sem região'}</span></td><td>${ps.map(p=>`${esc(p.nome)}: <b>${esc(preco(p,r?.id))}</b>`).join('<br>')}${a.obs?`<br><i>${esc(a.obs)}</i>`:''}</td>
+  <td><select onchange="upd('${a.id}',this.value)">${['Agendado','Confirmado','Concluído','Cancelado'].map(s=>`<option ${a.status==s?'selected':''}>${s}</option>`)}</select></td>
+  <td><button class="b x" onclick="delAg('${a.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan=6>Nenhum agendamento ainda.</td></tr>'}</table></div></div>`;
+}
+function addAg(){
+  const v=i=>$('#'+i).value.trim();if(!v('n')||!v('d'))return alert('Preencha cliente e data');
+  S.agenda.push({id:uid(),nome:v('n'),tel:v('t'),bairro:v('b'),data:v('d'),hora:v('h'),obs:v('o'),status:'Agendado',
+    servicos:[...document.querySelectorAll('.chk input:checked')].map(c=>c.value)});save();render();
+}
+const upd=(id,s)=>{S.agenda.find(a=>a.id==id).status=s;save()};
+const delAg=id=>{if(confirm('Excluir agendamento?')){S.agenda=S.agenda.filter(a=>a.id!=id);save();render()}};
+
+function precos(){
+  return`<div class="card"><h2>Regiões e bairros</h2><p>O bairro da cliente define qual coluna de preço usar. Separe os bairros por vírgula.</p>
+  ${S.regioes.map((r,i)=>`<div class="g" style="grid-template-columns:200px 1fr 70px;margin-bottom:8px"><input value="${esc(r.nome)}" onchange="S.regioes[${i}].nome=this.value;save()">
+  <input value="${esc(r.bairros)}" onchange="S.regioes[${i}].bairros=this.value;save()"><button class="b x" onclick="delReg(${i})">✕</button></div>`).join('')}
+  <button class="b s" onclick="S.regioes.push({id:uid(),nome:'Nova região',bairros:''});save();render()">+ Região</button></div>
+  <div class="card"><h2>Tabela de preços</h2><p>"Site" = valor que aparece no seu site. As colunas de região são só para seu controle.</p><div class="w"><table>
+  <tr><th>Cat.</th><th>Procedimento</th><th>Site</th>${S.regioes.map(r=>`<th>${esc(r.nome)}</th>`).join('')}<th></th></tr>
+  ${S.procs.map((p,i)=>`<tr><td><select onchange="S.procs[${i}].cat=this.value;save()">${['Facial','Corporal','Pacote'].map(c=>`<option ${p.cat==c?'selected':''}>${c}</option>`)}</select></td>
+  <td><input value="${esc(p.nome)}" onchange="S.procs[${i}].nome=this.value;save()"></td><td><input value="${esc(p.site)}" onchange="S.procs[${i}].site=this.value;save()"></td>
+  ${S.regioes.map(r=>`<td><input value="${esc(p.precos[r.id])}" onchange="S.procs[${i}].precos['${r.id}']=this.value;save()"></td>`).join('')}
+  <td><button class="b x" onclick="delProc(${i})">✕</button></td></tr>`).join('')}</table></div><br>
+  <button class="b s" onclick="S.procs.push({id:uid(),cat:'Facial',nome:'Novo procedimento',site:'',precos:{}});save();render()">+ Procedimento</button></div>`;
+}
+const delReg=i=>{if(confirm('Excluir região?')){S.regioes.splice(i,1);save();render()}};
+const delProc=i=>{if(confirm('Excluir procedimento?')){S.procs.splice(i,1);save();render()}};
+
+let rSel='';
+function texto(rid){
+  const r=S.regioes.find(x=>x.id==rid);if(!r)return'';
+  let t=`*Estética Vânia Alves* 💕\nTabela de valores – ${r.nome}\n`;
+  for(const c of ['Facial','Corporal','Pacote']){
+    const l=S.procs.filter(p=>p.cat==c&&(p.precos[rid]||p.site));if(!l.length)continue;
+    t+=`\n*${c=='Pacote'?'Pacotes':'Estética '+c}*\n`+l.map(p=>`• ${p.nome}: ${p.precos[rid]||p.site}`).join('\n')+'\n';
+  }
+  return t+'\nPara agendar, é só me chamar por aqui! ✨';
+}
+function enviar(){
+  rSel=rSel||S.regioes[0]?.id;
+  return`<div class="card"><h2>Enviar tabela por WhatsApp</h2><div class="g" style="margin:10px 0">
+  <div><label>Região da cliente</label><select onchange="rSel=this.value;render()">${S.regioes.map(r=>`<option value="${r.id}" ${r.id==rSel?'selected':''}>${esc(r.nome)}</option>`)}</select></div>
+  <div><label>WhatsApp da cliente (opcional)</label><input id="tel" placeholder="21999999999"></div></div>
+  <pre id="tx">${esc(texto(rSel))}</pre>
+  <button class="b" onclick="navigator.clipboard.writeText($('#tx').innerText);this.textContent='Copiado ✓'">Copiar texto</button>
+  <button class="b s" onclick="window.open('https://wa.me/'+($('#tel').value?'55'+$('#tel').value.replace(/\\D/g,''):'')+'?text='+encodeURIComponent($('#tx').innerText))">Abrir no WhatsApp</button></div>`;
+}
+load();
+</script>
+</body>
+</html>
