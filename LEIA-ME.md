@@ -1,11 +1,14 @@
-# Como colocar no ar (GitHub + Vercel, sem Supabase)
+# Agenda Vânia Alves — arquivos
 
-1. Crie um repositório no GitHub e envie estas pastas/arquivos: `index.html` e `api/data.js`.
-2. Na Vercel: **Add New → Project** → importe o repositório → **Deploy**.
-3. No projeto da Vercel: **Storage → Create Database → Upstash Redis** (plano gratuito) → conectar ao projeto. As variáveis do banco são criadas sozinhas.
-4. **Settings → Environment Variables**: crie `APP_PASSWORD` com a senha que você e sua assistente vão usar.
-5. **Deployments → Redeploy**. Abra o endereço do projeto e entre com a senha.
+Estrutura que deve ficar no GitHub (raiz do repositório):
 
-Dica: use o mesmo link no celular da sua assistente (menu do navegador → "Adicionar à tela inicial").
+- index.html
+- logo.png
+- api/data.js
+- api/pub.js
+- api/sync.js
 
-Para mudar cores/letras: edite o bloco `:root{...}` no começo do `index.html`.
+Como enviar sem errar nomes: descompacte o vania-agenda.zip, abra o repositório no GitHub,
+Add file → Upload files e ARRASTE o conteúdo da pasta (incluindo a pasta "api" inteira).
+O GitHub mantém a pasta api com os 3 arquivos dentro. Depois Commit changes.
+Variáveis na Vercel: APP_PASSWORD (sua senha) e as do Upstash Redis (criadas ao conectar o banco).

@@ -49,6 +49,7 @@ th,td{border-bottom:1px solid var(--ln);padding:5px;text-align:left;vertical-ali
 .sc b{display:block;color:var(--p)}.sc input[type=checkbox]{width:auto;float:right}
 .hid{display:none}.bd{padding:2px 9px;border-radius:10px;font-size:12px;background:#fde6d4}
 a.b{display:inline-block;text-decoration:none}
+.pcs{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}textarea{resize:vertical}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -111,10 +112,10 @@ const regDe=b=>{b=(b||'').trim().toLowerCase();return S.regioes.find(r=>r.bairro
 const bairros=()=>S.regioes.flatMap(r=>r.bairros.split(',').map(b=>b.trim()).filter(Boolean).map(b=>[b,r.nome])).sort();
 const preco=(p,rid)=>(rid&&p.precos[rid])||p.site||'—';
 
-function render(){S.contatos=S.contatos||[];S.cfg=S.cfg||{};
-  const T={agenda:'Agenda',contatos:'Contatos',retornos:'Retornos',dash:'Painel',precos:'Preços por região',enviar:'Enviar tabela'};
+function render(){S.contatos=S.contatos||[];S.cfg=S.cfg||{};S.midia=S.midia||[];
+  const T={agenda:'Agenda',contatos:'Contatos',retornos:'Retornos',midia:'Divulgação',dash:'Painel',precos:'Preços por região',enviar:'Enviar tabela'};
   $('#app').innerHTML=`<nav>${Object.entries(T).map(([k,v])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}
-  <button onclick="localStorage.removeItem('p');location.reload()">Sair</button></nav>${LOCAL?'<div style="background:#fff3cd;padding:8px 16px;font-size:12px">Modo local: os dados ficam só neste computador/navegador. Para a assistente ver o mesmo, use o link da Vercel.</div>':''}<main>${{agenda,contatos,retornos,dash,precos,enviar}[tab]()}</main>`;
+  <button onclick="localStorage.removeItem('p');location.reload()">Sair</button></nav>${LOCAL?'<div style="background:#fff3cd;padding:8px 16px;font-size:12px">Modo local: os dados ficam só neste computador/navegador. Para a assistente ver o mesmo, use o link da Vercel.</div>':''}<main>${{agenda,contatos,retornos,midia,dash,precos,enviar}[tab]()}</main>`;
 }
 
 const fmtD=d=>(d||'').split('-').reverse().join('/'),num=s=>parseFloat(String(s||'').replace(/[^\d,]/g,'').replace(',','.'))||0,brl=n=>'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2});
@@ -160,12 +161,11 @@ function precos(){
   ${S.regioes.map((r,i)=>`<div class="g" style="grid-template-columns:200px 1fr 70px;margin-bottom:8px"><input value="${esc(r.nome)}" onchange="S.regioes[${i}].nome=this.value;save()">
   <input value="${esc(r.bairros)}" onchange="S.regioes[${i}].bairros=this.value;save()"><button class="b x" onclick="delReg(${i})">✕</button></div>`).join('')}
   <button class="b s" onclick="S.regioes.push({id:uid(),nome:'Nova região',bairros:''});save();render()">+ Região</button></div>
-  <div class="card"><h2>Tabela de preços</h2><p>"Site" = valor que aparece no seu site. As colunas de região são só para seu controle.</p><div class="w"><table>
-  <tr><th>Cat.</th><th>Procedimento</th><th>Site</th>${S.regioes.map(r=>`<th>${esc(r.nome)}</th>`).join('')}<th></th></tr>
-  ${S.procs.map((p,i)=>`<tr><td><select onchange="S.procs[${i}].cat=this.value;save()">${['Facial','Corporal','Pacote'].map(c=>`<option ${p.cat==c?'selected':''}>${c}</option>`)}</select></td>
-  <td><input value="${esc(p.nome)}" onchange="S.procs[${i}].nome=this.value;save()"></td><td><input value="${esc(p.site)}" onchange="S.procs[${i}].site=this.value;save()"></td>
-  ${S.regioes.map(r=>`<td><input value="${esc(p.precos[r.id])}" onchange="S.procs[${i}].precos['${r.id}']=this.value;save()"></td>`).join('')}
-  <td><button class="b x" onclick="delProc(${i})">✕</button></td></tr>`).join('')}</table></div><br>
+  <div class="card"><h2>Tabela de preços</h2><p>"Site" = valor que aparece no seu site. As colunas de região são só para seu controle.</p><div class="cards pcs">${S.procs.map((p,i)=>`<div class="sc" style="cursor:default"><label>Procedimento</label><input value="${esc(p.nome)}" onchange="S.procs[${i}].nome=this.value;save()">
+  <div class="g" style="margin-top:8px"><div><label>Categoria</label><select onchange="S.procs[${i}].cat=this.value;save()">${Object.entries(CAT).map(([k,v])=>`<option value="${k}" ${p.cat==k?'selected':''}>${v}</option>`)}</select></div>
+  <div><label>Preço no site</label><input value="${esc(p.site)}" onchange="S.procs[${i}].site=this.value;save()"></div>
+  ${S.regioes.map(r=>`<div><label>${esc(r.nome)}</label><input value="${esc(p.precos[r.id])}" onchange="S.procs[${i}].precos['${r.id}']=this.value;save()"></div>`).join('')}</div>
+  <button class="b x" style="margin-top:8px" onclick="delProc(${i})">Excluir</button></div>`).join('')}</div><br>
   <button class="b s" onclick="S.procs.push({id:uid(),cat:'Facial',nome:'Novo procedimento',site:'',precos:{}});save();render()">+ Procedimento</button></div>`;
 }
 const delReg=i=>{if(confirm('Excluir região?')){S.regioes.splice(i,1);save();render()}};
@@ -211,8 +211,19 @@ function dash(){
   return`<div class="card"><h2>Painel</h2><div class="cards">${box('Clientes',cl.size)}${box('Agendamentos',A.length)}${box('Aguardando',st('Aguardando confirmação'))}${box('Confirmados',st('Confirmado'))}${box('Concluídos',st('Concluído'))}${box('Cancelados',st('Cancelado'))}${box('Contatos novos',S.contatos.filter(c=>c.status=='Novo').length)}${box('Valor estimado (confirmados e concluídos)',brl(fat))}</div></div>
   <div class="card"><h2>Serviços mais agendados</h2>${top(cnt)}</div><div class="card"><h2>Agendamentos por região</h2>${top(reg)}</div>`;
 }
-function cfgCard(){return`<div class="card"><h2>Dados do espaço (saem no comprovante em PDF)</h2><label>Endereço</label><input value="${esc(S.cfg.endereco)}" onchange="S.cfg.endereco=this.value;save()"><label style="margin-top:8px">Assinatura da Vania (imagem PNG, fundo transparente)</label><input type="file" accept="image/*" onchange="sig(this)">${S.cfg.assinatura?'<p>Assinatura cadastrada ✓</p>':'<p>Sem imagem, o PDF usa a assinatura em letra manuscrita.</p>'}</div>`}
-const sig=i=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.cfg.assinatura=r.result;save();render()};r.readAsDataURL(f)};
+function cfgCard(){return`<div class="card"><h2>Serviços do site</h2><p>Serviços novos e preços do site entram aqui sozinhos em até 20 segundos (Estética Facial, Estética Corporal e Pacotes).</p><button class="b s" onclick="sincSite(1)">Atualizar agora</button></div>`+`<div class="card"><h2>Dados do espaço (saem no comprovante em PDF)</h2><label>Endereço</label><input value="${esc(S.cfg.endereco)}" onchange="S.cfg.endereco=this.value;save()"><label style="margin-top:8px">Assinatura da Vania (imagem PNG, fundo transparente)</label><input type="file" accept="image/*" onchange="sig(this)">${S.cfg.assinatura?'<p>Assinatura cadastrada ✓</p>':'<p>Sem imagem, o PDF usa a assinatura em letra manuscrita.</p>'}</div>`}
+const imgSmall=(f,max,type)=>new Promise(ok=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL(type,.7))};i.src=r.result};r.readAsDataURL(f)});
+const sig=async i=>{const f=i.files[0];if(!f)return;S.cfg.assinatura=await imgSmall(f,400,'image/png');save();render()};
+function midia(){return`<div class="card"><h2>Divulgação (fotos, banners e promoções)</h2><p>Guarde aqui suas artes e textos para mandar às clientes e nos grupos. No celular, o botão Enviar abre o WhatsApp com a imagem e o texto. No computador, baixe a imagem e anexe. Máximo de 8 itens. Para vídeo, cole o link (Instagram ou YouTube).</p>
+<div class="g"><div><label>Título</label><input id="mt"></div><div><label>Link do vídeo (opcional)</label><input id="ml"></div><div><label>Foto ou banner</label><input id="mf" type="file" accept="image/*"></div></div>
+<label style="margin-top:8px">Texto da mensagem</label><textarea id="mg" rows="3"></textarea><br><br><button class="b" onclick="addMid()">Salvar</button></div>
+<div class="cards">${S.midia.map((m,i)=>`<div class="sc" style="cursor:default">${m.img?`<img src="${m.img}" style="width:100%;border-radius:8px">`:''}<p><b style="display:inline;color:var(--dk)">${esc(m.titulo)}</b><br>${esc(m.legenda)}${m.link?'<br>'+esc(m.link):''}</p><button class="b" onclick="enviarMidia('${m.id}')">Enviar no WhatsApp</button> ${m.img?`<a class="b s" download="divulgacao.jpg" href="${m.img}">Baixar imagem</a> `:''}<button class="b x" onclick="S.midia.splice(${i},1);save();render()">✕</button></div>`).join('')||'<p>Nada guardado ainda.</p>'}</div>`}
+async function addMid(){const f=$('#mf').files[0];if(!$('#mt').value.trim()&&!f)return alert('Coloque um título ou uma foto');if(S.midia.length>=8)return alert('Limite de 8 itens: exclua algum antes');
+  S.midia.unshift({id:uid(),titulo:$('#mt').value.trim(),legenda:$('#mg').value.trim(),link:$('#ml').value.trim(),img:f?await imgSmall(f,700,'image/jpeg'):''});save();render()}
+async function enviarMidia(id){const m=S.midia.find(x=>x.id==id),tx=(m.legenda||m.titulo)+(m.link?'\n'+m.link:'');
+  try{if(m.img){const b=await(await fetch(m.img)).blob(),f=new File([b],'divulgacao.jpg',{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({files:[f],text:tx})}}catch(e){if(e.name=='AbortError')return}
+  navigator.clipboard.writeText(tx).catch(()=>{});window.open('https://wa.me/?text='+encodeURIComponent(tx))}
+
 
 async function logoURL(){const i=new Image();i.src='logo.png';await i.decode();const c=document.createElement('canvas');c.width=c.height=300;c.getContext('2d').drawImage(i,0,0,300,300);return c.toDataURL('image/png')}
 async function pdf(x,cfg){
@@ -238,7 +249,7 @@ function sync(){
     (d.contatos||[]).forEach(c=>{if(!S.contatos.some(x=>x.id==c.id)){S.contatos.unshift(c);ch=1}});
     if(ch){S.contatos.sort((a,b)=>b.quando.localeCompare(a.quando));render()}}).catch(()=>{});
 }
-setInterval(sync,12000);
+setInterval(sync,8000);
 async function pub(){
   const q=new URLSearchParams(location.search),H=x=>$('#app').innerHTML=`<main>${x}</main>`,WA='5521968705394';
   const J=async(u,o)=>{const r=await fetch(u,o),d=await r.json();if(!r.ok)throw d.error||'Erro';return d};
@@ -259,6 +270,21 @@ async function pub(){
     }
   }catch(e){H(`<div class="card"><h2>Ops</h2><p>${esc(e)}</p></div>`)}
 }
+const nz=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/miofascial/g,'miofacial').replace(/[^a-z0-9]/g,'');
+async function sincSite(man){
+  if(LOCAL||!S)return;
+  try{
+    const r=await fetch('/api/sync',{headers:{'x-pass':pass}}),d=await r.json();if(!r.ok)throw d.error;
+    let add=0,mud=0;
+    d.itens.forEach(it=>{const n=nz(it.nome),L=S.procs.filter(p=>p.cat==it.cat);
+      const p=L.find(p=>nz(p.nome)==n)||L.find(p=>{const m=nz(p.nome);return n.length>=6&&m.length>=6&&(m.startsWith(n)||n.startsWith(m))});
+      if(!p){S.procs.push({id:uid(),cat:it.cat,nome:it.nome,site:it.preco,precos:{}});add++}
+      else if(p.site!==it.preco){p.site=it.preco;mud++}});
+    if(add||mud){save();if(man||!document.activeElement.matches('input,select,textarea'))render()}
+    if(man)alert(add||mud?`Atualizado: ${add} serviço(s) novo(s) e ${mud} preço(s) alterado(s).`:'Tudo certo: o app já está igual ao site.');
+  }catch(e){if(man)alert('Não foi possível ler o site: '+e)}
+}
+setTimeout(sincSite,2500);setInterval(sincSite,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincSite()});
 const QS=new URLSearchParams(location.search);
 (!LOCAL&&(QS.has('c')||QS.has('t')||QS.has('contato')))?pub():load();
 
