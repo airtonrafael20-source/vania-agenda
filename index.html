@@ -42,7 +42,15 @@ th,td{border-bottom:1px solid var(--ln);padding:5px;text-align:left;vertical-ali
 .chk input{width:auto}pre{white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:8px}
 .tag{padding:2px 8px;border-radius:10px;background:var(--bg);font-size:12px}
 #login{max-width:320px;margin:80px auto}#msg{color:#b33}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.cc{border:1px solid var(--ln);background:#fff;border-radius:12px;padding:14px;cursor:pointer;font-weight:600;box-shadow:0 2px 8px rgba(181,120,58,.08)}
+.cc.on,.sc:has(input:checked){border-color:var(--p);background:#fdf3ec}
+.sc{display:block;border:1px solid var(--ln);border-radius:12px;padding:12px;background:#fff;cursor:pointer;margin:0;font-weight:400}
+.sc b{display:block;color:var(--p)}.sc input[type=checkbox]{width:auto;float:right}
+.hid{display:none}.bd{padding:2px 9px;border-radius:10px;font-size:12px;background:#fde6d4}
+a.b{display:inline-block;text-decoration:none}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <header class="hero"><div><div class="nm">Vania Alves</div><div class="sub">MASSOTERAPEUTA E ESTETICISTA</div>
@@ -103,37 +111,52 @@ const regDe=b=>{b=(b||'').trim().toLowerCase();return S.regioes.find(r=>r.bairro
 const bairros=()=>S.regioes.flatMap(r=>r.bairros.split(',').map(b=>b.trim()).filter(Boolean).map(b=>[b,r.nome])).sort();
 const preco=(p,rid)=>(rid&&p.precos[rid])||p.site||'—';
 
-function render(){
-  const T={agenda:'Agenda',precos:'Preços por região',enviar:'Enviar tabela'};
+function render(){S.contatos=S.contatos||[];S.cfg=S.cfg||{};
+  const T={agenda:'Agenda',contatos:'Contatos',retornos:'Retornos',dash:'Painel',precos:'Preços por região',enviar:'Enviar tabela'};
   $('#app').innerHTML=`<nav>${Object.entries(T).map(([k,v])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}
-  <button onclick="localStorage.removeItem('p');location.reload()">Sair</button></nav>${LOCAL?'<div style="background:#fff3cd;padding:8px 16px;font-size:12px">Modo local: os dados ficam só neste computador/navegador. Para a assistente ver o mesmo, use o link da Vercel.</div>':''}<main>${{agenda,precos,enviar}[tab]()}</main>`;
+  <button onclick="localStorage.removeItem('p');location.reload()">Sair</button></nav>${LOCAL?'<div style="background:#fff3cd;padding:8px 16px;font-size:12px">Modo local: os dados ficam só neste computador/navegador. Para a assistente ver o mesmo, use o link da Vercel.</div>':''}<main>${{agenda,contatos,retornos,dash,precos,enviar}[tab]()}</main>`;
 }
+
+const fmtD=d=>(d||'').split('-').reverse().join('/'),num=s=>parseFloat(String(s||'').replace(/[^\d,]/g,'').replace(',','.'))||0,brl=n=>'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2});
+const CAT={Facial:'Procedimentos Faciais',Corporal:'Procedimentos Corporais',Pacote:'Combos e Pacotes'};
+const zap=(t,m)=>'https://wa.me/55'+String(t||'').replace(/\D/g,'')+'?text='+encodeURIComponent(m);
+const info=a=>{const ps=a.servicos.map(i=>S.procs.find(p=>p.id==i)).filter(Boolean);return{...a,servicos:ps.map(p=>({nome:p.nome,preco:p.site})),total:ps.reduce((s,p)=>s+num(p.site),0)}};
+const lnk=a=>location.origin+'/?c='+a.token;
+const msgC=a=>`Olá, ${a.nome}! Seu agendamento na Estética Vânia Alves está reservado para ${fmtD(a.data)} às ${a.hora}.\nConfirme tocando no link: ${lnk(a)}\nSe preferir, informe o código ${a.token}.`;
+const tag=(t,c)=>`<span class="bd">${esc(t)}</span>`;
+let ult=null;
 
 function agenda(){
   const lista=[...S.agenda].sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
-  return`<div class="card"><h2>Novo agendamento</h2><div class="g" style="margin-top:10px">
-  <div><label>Cliente</label><input id="n"></div><div><label>WhatsApp (com DDD)</label><input id="t" placeholder="21999999999"></div>
+  const u=ult?`<div class="card" style="border-color:var(--p)"><h2>Agendamento criado • código ${esc(ult.token)}</h2><p>Envie a confirmação para a cliente:</p>
+  <a class="b" target="_blank" href="${zap(ult.tel,msgC(ult))}">Enviar no WhatsApp</a> ${ult.email?`<a class="b s" href="mailto:${esc(ult.email)}?subject=${encodeURIComponent('Confirme seu agendamento')}&body=${encodeURIComponent(msgC(ult))}">Enviar por e-mail</a>`:''} <button class="b s" onclick="ult=null;render()">Fechar</button></div>`:'';
+  return u+`<div class="card"><h2>Novo agendamento</h2><div class="g" style="margin-top:10px">
+  <div><label>Cliente</label><input id="n"></div><div><label>CPF</label><input id="cp" placeholder="000.000.000-00"></div>
+  <div><label>WhatsApp (com DDD)</label><input id="t" placeholder="21999999999"></div><div><label>E-mail</label><input id="em" type="email"></div>
   <div><label>Bairro</label><input id="b" list="bl"><datalist id="bl">${bairros().map(b=>`<option value="${esc(b[0])}">${esc(b[1])}</option>`)}</datalist></div>
-  <div><label>Data</label><input id="d" type="date"></div><div><label>Horário</label><input id="h" type="time" value="08:30"></div></div>
-  <label style="margin-top:10px">Serviços</label><div class="chk">${S.procs.map(p=>`<label><input type="checkbox" value="${p.id}"> ${esc(p.nome)}</label>`).join('')}</div>
-  <label style="margin-top:10px">Observações</label><input id="o"><br><br><button class="b" onclick="addAg()">Agendar</button></div>
-  <div class="card"><h2>Agendamentos</h2><div class="w"><table><tr><th>Data</th><th>Cliente</th><th>Bairro / Região</th><th>Serviços e valores</th><th>Status</th><th></th></tr>
-  ${lista.map(a=>{const r=regDe(a.bairro);const ps=a.servicos.map(i=>S.procs.find(p=>p.id==i)).filter(Boolean);
-  return`<tr><td>${a.data.split('-').reverse().join('/')}<br>${esc(a.hora)}</td><td>${esc(a.nome)}<br><a href="https://wa.me/55${esc(a.tel.replace(/\D/g,''))}" target="_blank">WhatsApp</a></td>
-  <td>${esc(a.bairro)}<br><span class="tag">${r?esc(r.nome):'sem região'}</span></td><td>${ps.map(p=>`${esc(p.nome)}: <b>${esc(preco(p,r?.id))}</b>`).join('<br>')}${a.obs?`<br><i>${esc(a.obs)}</i>`:''}</td>
-  <td><select onchange="upd('${a.id}',this.value)">${['Agendado','Confirmado','Concluído','Cancelado'].map(s=>`<option ${a.status==s?'selected':''}>${s}</option>`)}</select></td>
-  <td><button class="b x" onclick="delAg('${a.id}')">✕</button></td></tr>`}).join('')||'<tr><td colspan=6>Nenhum agendamento ainda.</td></tr>'}</table></div></div>`;
+  <div><label>Data</label><input id="d" type="date"></div><div><label>Horário</label><input id="h" type="time" value="08:30"></div>
+  <div><label>Próximo retorno (opcional)</label><input id="rt" type="date"></div><div><label>Observações</label><input id="o"></div></div>
+  <label style="margin-top:12px">Serviços (toque no card para abrir)</label>
+  ${Object.entries(CAT).map(([k,v])=>{const l=S.procs.filter(p=>p.cat==k);return`<div class="cc" style="margin-top:8px" onclick="this.nextElementSibling.classList.toggle('hid')">${v} ${tag(l.length+' serviços')} ▾</div><div class="cards sg hid">${l.map(p=>`<label class="sc"><input type="checkbox" value="${p.id}"> ${esc(p.nome)}<b>${esc(p.site||'Sob consulta')}</b></label>`).join('')}</div>`}).join('')}
+  <br><button class="b" onclick="addAg()">Agendar e gerar confirmação</button></div>
+  <div class="card"><h2>Agendamentos</h2><div class="cards">${lista.map(a=>{const i=info(a),r=regDe(a.bairro);return`<div class="sc" style="cursor:default">${tag(a.status)} <b style="display:inline">${fmtD(a.data)} ${esc(a.hora)}</b>
+  <p style="margin:8px 0"><b style="display:inline;color:var(--dk)">${esc(a.nome)}</b><br>${esc(a.tel)}${a.cpf?' • CPF '+esc(a.cpf):''}<br>${esc(a.bairro)}${r?' ('+esc(r.nome)+')':''}</p>
+  ${i.servicos.map(s=>esc(s.nome)+' — '+esc(s.preco||'sob consulta')).join('<br>')}${i.total?`<p><b style="display:inline">Total ${brl(i.total)}</b></p>`:''}
+  <select onchange="upd('${a.id}',this.value)">${['Aguardando confirmação','Confirmado','Concluído','Cancelado'].map(s=>`<option ${a.status==s?'selected':''}>${s}</option>`)}</select><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+  ${a.token?`<a class="b s" target="_blank" href="${zap(a.tel,msgC(a))}">WhatsApp</a>`:''}<button class="b s" onclick="pdfAg('${a.id}')">PDF</button><button class="b x" onclick="delAg('${a.id}')">✕</button></div></div>`}).join('')||'<p>Nenhum agendamento ainda.</p>'}</div></div>`;
 }
 function addAg(){
   const v=i=>$('#'+i).value.trim();if(!v('n')||!v('d'))return alert('Preencha cliente e data');
-  S.agenda.push({id:uid(),nome:v('n'),tel:v('t'),bairro:v('b'),data:v('d'),hora:v('h'),obs:v('o'),status:'Agendado',
-    servicos:[...document.querySelectorAll('.chk input:checked')].map(c=>c.value)});save();render();
+  const a={id:uid(),token:uid().slice(0,6).toUpperCase(),nome:v('n'),cpf:v('cp'),tel:v('t'),email:v('em'),bairro:v('b'),data:v('d'),hora:v('h'),retorno:v('rt'),obs:v('o'),status:'Aguardando confirmação',servicos:[...document.querySelectorAll('.sg input:checked')].map(c=>c.value)};
+  if(!a.servicos.length)return alert('Escolha ao menos um serviço');
+  S.agenda.push(a);ult=a;save();render();
 }
-const upd=(id,s)=>{S.agenda.find(a=>a.id==id).status=s;save()};
+const upd=(id,s)=>{S.agenda.find(a=>a.id==id).status=s;save();render()};
 const delAg=id=>{if(confirm('Excluir agendamento?')){S.agenda=S.agenda.filter(a=>a.id!=id);save();render()}};
+const pdfAg=id=>pdf(info(S.agenda.find(a=>a.id==id)),S.cfg);
 
 function precos(){
-  return`<div class="card"><h2>Regiões e bairros</h2><p>O bairro da cliente define qual coluna de preço usar. Separe os bairros por vírgula.</p>
+  return cfgCard()+`<div class="card"><h2>Regiões e bairros</h2><p>O bairro da cliente define qual coluna de preço usar. Separe os bairros por vírgula.</p>
   ${S.regioes.map((r,i)=>`<div class="g" style="grid-template-columns:200px 1fr 70px;margin-bottom:8px"><input value="${esc(r.nome)}" onchange="S.regioes[${i}].nome=this.value;save()">
   <input value="${esc(r.bairros)}" onchange="S.regioes[${i}].bairros=this.value;save()"><button class="b x" onclick="delReg(${i})">✕</button></div>`).join('')}
   <button class="b s" onclick="S.regioes.push({id:uid(),nome:'Nova região',bairros:''});save();render()">+ Região</button></div>
@@ -159,15 +182,86 @@ function texto(rid){
   return t+'\nPara agendar, é só me chamar por aqui! ✨';
 }
 function enviar(){
-  rSel=rSel||S.regioes[0]?.id;
-  return`<div class="card"><h2>Enviar tabela por WhatsApp</h2><div class="g" style="margin:10px 0">
-  <div><label>Região da cliente</label><select onchange="rSel=this.value;render()">${S.regioes.map(r=>`<option value="${r.id}" ${r.id==rSel?'selected':''}>${esc(r.nome)}</option>`)}</select></div>
-  <div><label>WhatsApp da cliente (opcional)</label><input id="tel" placeholder="21999999999"></div></div>
-  <pre id="tx">${esc(texto(rSel))}</pre>
-  <button class="b" onclick="navigator.clipboard.writeText($('#tx').innerText);this.textContent='Copiado ✓'">Copiar texto</button>
-  <button class="b s" onclick="window.open('https://wa.me/'+($('#tel').value?'55'+$('#tel').value.replace(/\\D/g,''):'')+'?text='+encodeURIComponent($('#tx').innerText))">Abrir no WhatsApp</button></div>`;
+  rSel=rSel||S.regioes[0]?.id;const r=S.regioes.find(x=>x.id==rSel);
+  const m=`Olá! Segue a tabela de valores da Estética Vânia Alves para ${r?r.nome:''}. Toque no link, escolha os serviços que gostou e envie para agendar: ${r?location.origin+'/?t='+r.id:''}`;
+  return`<div class="card"><h2>Enviar tabela de preços</h2><p>Escolha a região da cliente:</p><div class="cards">${S.regioes.map(x=>`<div class="cc ${x.id==rSel?'on':''}" onclick="rSel='${x.id}';render()">${esc(x.nome)}<br><small style="font-weight:400">${esc(x.bairros)}</small></div>`).join('')}</div>
+  <div class="g" style="margin:12px 0"><div><label>WhatsApp da cliente (opcional)</label><input id="tel" placeholder="21999999999"></div></div>
+  <pre id="tx">${esc(m)}</pre><button class="b" onclick="navigator.clipboard.writeText($('#tx').innerText);this.textContent='Copiado ✓'">Copiar mensagem</button>
+  <a class="b s" target="_blank" href="#" onclick="this.href=zap($('#tel').value,$('#tx').innerText)">Abrir no WhatsApp</a>
+  <button class="b s" onclick="navigator.clipboard.writeText(texto(rSel));this.textContent='Tabela copiada ✓'">Copiar tabela em texto</button></div>`;
 }
-load();
+function contatos(){
+  const l=S.contatos,L=location.origin+'/?contato';
+  return`<div class="card"><h2>Contatos pelo WhatsApp (21 96870-5394)</h2><p>Coloque este link no site, na bio e nos grupos. Quem tocar fica registrado aqui antes de abrir o WhatsApp:<br><b>${L}</b> <button class="b s" onclick="navigator.clipboard.writeText('${L}');this.textContent='Copiado ✓'">Copiar</button></p>
+  <div class="g"><div><label>Nome</label><input id="cn"></div><div><label>Telefone</label><input id="ct"></div><div><label>Mensagem / interesse</label><input id="cm"></div></div><br><button class="b" onclick="addCt()">Registrar contato manualmente</button></div>
+  <div class="card"><h2>Acompanhamento (${l.filter(c=>c.status=='Novo').length} novos)</h2><div class="cards">${l.map((c,i)=>`<div class="sc" style="cursor:default">${tag(c.status=='Novo'?'Entrando em contato':'Atendido')}<p><b style="display:inline;color:var(--dk)">${esc(c.nome||'Sem nome')}</b><br>${esc(c.tel||'')}<br>${esc(c.msg||'')}<br><small>${new Date(c.quando).toLocaleString('pt-BR')}</small></p>
+  ${c.tel?`<a class="b s" target="_blank" href="${zap(c.tel,'Olá, '+(c.nome||'')+'! Aqui é da Estética Vânia Alves.')}">Responder</a> `:''}<button class="b s" onclick="S.contatos[${i}].status=S.contatos[${i}].status=='Novo'?'Atendido':'Novo';save();render()">${c.status=='Novo'?'Marcar atendido':'Reabrir'}</button> <button class="b x" onclick="S.contatos.splice(${i},1);save();render()">✕</button></div>`).join('')||'<p>Nenhum contato ainda.</p>'}</div></div>`;
+}
+const addCt=()=>{const v=i=>$('#'+i).value.trim();S.contatos.unshift({id:uid(),nome:v('cn'),tel:v('ct'),msg:v('cm'),quando:new Date().toISOString(),status:'Novo'});save();render()};
+function retornos(){
+  const l=S.agenda.filter(a=>a.retorno&&a.status!='Cancelado').sort((a,b)=>a.retorno.localeCompare(b.retorno));
+  return`<div class="card"><h2>Retorno de procedimentos</h2><p>Quem tem retorno marcado no agendamento aparece aqui, com o que já fez.</p><div class="cards">${l.map(a=>{const i=info(a);return`<div class="sc" style="cursor:default">${tag('Retorno '+fmtD(a.retorno))}<p><b style="display:inline;color:var(--dk)">${esc(a.nome)}</b><br>Realizado: ${i.servicos.map(s=>esc(s.nome)).join(', ')}<br>Atendimento: ${fmtD(a.data)}</p><a class="b s" target="_blank" href="${zap(a.tel,'Olá, '+a.nome+'! Está chegando a data do seu retorno ('+fmtD(a.retorno)+'). Vamos agendar?')}">Avisar no WhatsApp</a></div>`}).join('')||'<p>Nenhum retorno marcado.</p>'}</div></div>`;
+}
+function dash(){
+  const A=S.agenda,cl=new Set(A.map(a=>a.cpf||a.tel||a.nome)),st=k=>A.filter(a=>a.status==k).length;
+  const fat=A.filter(a=>['Confirmado','Concluído'].includes(a.status)).reduce((s,a)=>s+info(a).total,0);
+  const cnt={},reg={};A.forEach(a=>{a.servicos.forEach(i=>{const p=S.procs.find(p=>p.id==i);if(p)cnt[p.nome]=(cnt[p.nome]||0)+1});const r=regDe(a.bairro),n=r?r.nome:'Sem região';reg[n]=(reg[n]||0)+1});
+  const box=(t,v)=>`<div class="cc" style="cursor:default">${t}<div style="font:600 28px 'Cormorant Garamond',serif;color:var(--p)">${v}</div></div>`;
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>`<div>${esc(k)} <b>${v}</b></div>`).join('')||'—';
+  return`<div class="card"><h2>Painel</h2><div class="cards">${box('Clientes',cl.size)}${box('Agendamentos',A.length)}${box('Aguardando',st('Aguardando confirmação'))}${box('Confirmados',st('Confirmado'))}${box('Concluídos',st('Concluído'))}${box('Cancelados',st('Cancelado'))}${box('Contatos novos',S.contatos.filter(c=>c.status=='Novo').length)}${box('Valor estimado (confirmados e concluídos)',brl(fat))}</div></div>
+  <div class="card"><h2>Serviços mais agendados</h2>${top(cnt)}</div><div class="card"><h2>Agendamentos por região</h2>${top(reg)}</div>`;
+}
+function cfgCard(){return`<div class="card"><h2>Dados do espaço (saem no comprovante em PDF)</h2><label>Endereço</label><input value="${esc(S.cfg.endereco)}" onchange="S.cfg.endereco=this.value;save()"><label style="margin-top:8px">Assinatura da Vania (imagem PNG, fundo transparente)</label><input type="file" accept="image/*" onchange="sig(this)">${S.cfg.assinatura?'<p>Assinatura cadastrada ✓</p>':'<p>Sem imagem, o PDF usa a assinatura em letra manuscrita.</p>'}</div>`}
+const sig=i=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.cfg.assinatura=r.result;save();render()};r.readAsDataURL(f)};
+
+async function logoURL(){const i=new Image();i.src='logo.png';await i.decode();const c=document.createElement('canvas');c.width=c.height=300;c.getContext('2d').drawImage(i,0,0,300,300);return c.toDataURL('image/png')}
+async function pdf(x,cfg){
+  cfg=cfg||{};const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),G=[181,120,58];
+  d.setFillColor(253,236,224);d.rect(0,0,210,48,'F');d.setFillColor(...G);d.rect(0,48,210,1.5,'F');
+  try{d.addImage(await logoURL(),'PNG',14,8,32,32)}catch(e){}
+  d.setTextColor(30,26,31);d.setFont('times','bold');d.setFontSize(24);d.text('Vania Alves',54,21);
+  d.setFont('helvetica','bold');d.setFontSize(8);d.setTextColor(...G);d.text('MASSOTERAPEUTA E ESTETICISTA  •  VA ESTÉTICA',54,28);
+  d.setFont('helvetica','normal');d.setTextColor(90);d.text(cfg.endereco||'',54,35,{maxWidth:140});
+  d.setTextColor(30);d.setFont('times','bold');d.setFontSize(16);d.text('COMPROVANTE DE AGENDAMENTO',14,62);d.setFontSize(10);
+  let y=72;[['Cliente',x.nome],['CPF',x.cpf||'—'],['Data',fmtD(x.data)+' às '+x.hora],['Bairro',x.bairro||'—'],['Protocolo',x.token||'—'],['Status',x.status]].forEach(([k,v])=>{d.setFont('helvetica','bold');d.text(k+':',14,y);d.setFont('helvetica','normal');d.text(String(v),45,y);y+=7});
+  y+=4;d.setFillColor(...G);d.rect(14,y,182,8,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.text('Serviço / procedimento',17,y+5.5);d.text('Valor',172,y+5.5);y+=15;d.setTextColor(30);d.setFont('helvetica','normal');
+  x.servicos.forEach(s=>{if(y>215){d.addPage();y=20}d.text(s.nome,17,y,{maxWidth:140});d.text(s.preco||'Sob consulta',172,y);y+=8;d.setDrawColor(234,220,207);d.line(14,y-5,196,y-5)});
+  d.setFont('helvetica','bold');d.setFontSize(12);d.text('Total estimado: '+(x.total?brl(x.total):'a combinar'),196,y+6,{align:'right'});
+  const sy=245;if(cfg.assinatura){try{d.addImage(cfg.assinatura,cfg.assinatura.includes('image/jpeg')?'JPEG':'PNG',35,sy-22,45,20)}catch(e){}}else{d.setFont('times','italic');d.setFontSize(24);d.setTextColor(...G);d.text('Vania Alves',36,sy-5)}
+  d.setDrawColor(...G);d.line(25,sy,90,sy);d.line(120,sy,185,sy);d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(60);d.text('Vania Alves — Responsável',57,sy+5,{align:'center'});d.text(x.nome+(x.cpf?' — CPF '+x.cpf:''),152,sy+5,{align:'center'});
+  d.setFillColor(...G);d.rect(0,285,210,2,'F');d.save('comprovante-'+String(x.nome).split(' ')[0]+'.pdf');
+}
+function sync(){
+  if(LOCAL||!S||document.activeElement.matches('input,select,textarea'))return;
+  api('GET').then(({data:d})=>{if(!d)return;let ch=0;
+    d.agenda.forEach(r=>{const a=S.agenda.find(x=>x.id==r.id);if(a&&r.status=='Confirmado'&&a.status!='Confirmado'){a.status='Confirmado';a.confirmadoEm=r.confirmadoEm;ch=1}});
+    (d.contatos||[]).forEach(c=>{if(!S.contatos.some(x=>x.id==c.id)){S.contatos.unshift(c);ch=1}});
+    if(ch){S.contatos.sort((a,b)=>b.quando.localeCompare(a.quando));render()}}).catch(()=>{});
+}
+setInterval(sync,12000);
+async function pub(){
+  const q=new URLSearchParams(location.search),H=x=>$('#app').innerHTML=`<main>${x}</main>`,WA='5521968705394';
+  const J=async(u,o)=>{const r=await fetch(u,o),d=await r.json();if(!r.ok)throw d.error||'Erro';return d};
+  try{
+    if(q.has('contato')){
+      H(`<div class="card"><h2>Falar com a Vania</h2><p>Conte rapidamente o que você procura:</p><label>Seu nome</label><input id="pn"><label style="margin-top:8px">Mensagem</label><input id="pm"><br><br><button class="b" id="go">Continuar no WhatsApp</button></div>`);
+      $('#go').onclick=async()=>{const n=$('#pn').value,m=$('#pm').value;try{await J('/api/pub?a=contato',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome:n,msg:m})})}catch(e){}location.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Olá! Sou '+n+'. '+m)};
+    }else if(q.get('t')){
+      const d=await J('/api/pub?a=tabela&r='+encodeURIComponent(q.get('t')));
+      H(`<div class="card"><h2>Tabela de valores • ${esc(d.nome)}</h2><p>Toque nos serviços que deseja e depois em "Quero agendar".</p><label>Seu nome</label><input id="pn"></div>`+Object.entries(CAT).map(([k,v])=>{const l=d.itens.filter(p=>p.cat==k);return l.length?`<div class="card"><h2>${v}</h2><div class="cards">${l.map(p=>`<label class="sc"><input type="checkbox" value="${esc(p.nome+' — '+p.preco)}">${esc(p.nome)}<b>${esc(p.preco)}</b></label>`).join('')}</div></div>`:''}).join('')+`<div class="card"><button class="b" id="go">Quero agendar</button></div>`);
+      $('#go').onclick=()=>{const s=[...document.querySelectorAll('.sc input:checked')].map(c=>'• '+c.value);if(!s.length)return alert('Escolha ao menos um serviço');location.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Olá! Sou '+$('#pn').value+' e vi a tabela ('+d.nome+'). Quero agendar:\n'+s.join('\n'))};
+    }else{
+      const t=q.get('c').toUpperCase(),d=await J('/api/pub?a=get&t='+t),a=d.a;a.token=t;
+      const v=()=>{H(`<div class="card"><h2>Olá, ${esc(a.nome)}!</h2><p>${fmtD(a.data)} às ${esc(a.hora)} ${tag(a.status)}</p><div class="cards">${a.servicos.map(s=>`<div class="sc" style="cursor:default">${esc(s.nome)}<b>${esc(s.preco||'Sob consulta')}</b></div>`).join('')}</div><br>${a.status=='Confirmado'?'<p>Agendamento confirmado ✓</p><button class="b" id="pd">Baixar comprovante (PDF)</button>':'<button class="b" id="ok">Confirmar meu agendamento</button>'}</div>`);
+        if($('#ok'))$('#ok').onclick=async()=>{await J('/api/pub?a=confirm&t='+t,{method:'POST'});a.status='Confirmado';v()};
+        if($('#pd'))$('#pd').onclick=()=>pdf(a,d.cfg)};
+      v();
+    }
+  }catch(e){H(`<div class="card"><h2>Ops</h2><p>${esc(e)}</p></div>`)}
+}
+const QS=new URLSearchParams(location.search);
+(!LOCAL&&(QS.has('c')||QS.has('t')||QS.has('contato')))?pub():load();
+
 </script>
 </body>
 </html>
